@@ -34,7 +34,6 @@ custom:
     # here only if its failures should page the production on-call rotation.
     stages: # Select which stages to deploy alarms to
       - mainnet
-      - mainnet-stg
       - testnet
       - shielded
       - india

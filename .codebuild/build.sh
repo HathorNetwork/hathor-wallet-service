@@ -46,31 +46,15 @@ deploy_hathor_network_account() {
     exit 0;
     fi
 
-    if expr "${GIT_REF_TO_DEPLOY}" : "master" >/dev/null; then
-        # Gets all env vars with `dev_` prefix and re-exports them without the prefix
-        for var in "${!dev_@}"; do
-            export ${var#dev_}="${!var}"
-        done
-
-        make migrate;
-        make build-daemon;
-        make deploy-lambdas-dev-testnet;
-        # The idea here is that if the lambdas deploy fail, the built image won't be pushed:
-        make push-daemon;
-
-    elif expr "${GIT_REF_TO_DEPLOY}" : "v[0-9]\+\.[0-9]\+\.[0-9]\+-rc\.[0-9]\+" >/dev/null; then
-        # Gets all env vars with `mainnet_staging_` prefix and re-exports them without the prefix
-        for var in "${!mainnet_staging_@}"; do
-            export ${var#mainnet_staging_}="${!var}"
-        done
-
-        echo $GIT_REF_TO_DEPLOY > /tmp/docker_image_tag
-        make migrate;
-        make build-daemon;
-        make deploy-lambdas-mainnet-staging;
-        # The idea here is that if the lambdas deploy fail, the built image won't be pushed:
-        make push-daemon;
-        send_slack_message "New version deployed to mainnet-staging: ${GIT_REF_TO_DEPLOY}"
+    # Release candidates are deployed to testnet-shielded-outputs by that environment's own
+    # CodeBuild (see deploy_testnet_shielded_outputs below), so there is nothing to do here.
+    #
+    # master, and a branch deployed by hand, only build and push the daemon image, tagged
+    # dev-<commit>-<timestamp>. The testnet-shielded-outputs daemon follows that tag. These refs
+    # run no migrations and deploy no Lambdas in this account.
+    if expr "${GIT_REF_TO_DEPLOY}" : "v[0-9]\+\.[0-9]\+\.[0-9]\+-rc\.[0-9]\+" >/dev/null; then
+        echo "Release candidates are deployed by the testnet-shielded-outputs CodeBuild. Nothing to do in this account.";
+        send_slack_message "${GIT_REF_TO_DEPLOY}: release candidate, nothing to deploy in this account (testnet-shielded-outputs deploys it)";
     elif expr "${GIT_REF_TO_DEPLOY}" : "v.*" >/dev/null; then
         echo $GIT_REF_TO_DEPLOY > /tmp/docker_image_tag
 
@@ -111,15 +95,15 @@ deploy_hathor_network_account() {
 
         send_slack_message "New version deployed to mainnet-production: ${GIT_REF_TO_DEPLOY}"
     else
-        # Gets all env vars with `dev_` prefix and re-exports them without the prefix
-        for var in "${!dev_@}"; do
-            export ${var#dev_}="${!var}"
-        done
-        make migrate;
+        # master, or a branch deployed by hand: only the daemon image (see the comment above).
+        # The ECR repository is in this same account, so the account id comes from the build role.
+        ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)";
+        export ACCOUNT_ID;
+
         make build-daemon;
-        make deploy-lambdas-dev-testnet;
-        # The idea here is that if the lambdas deploy fail, the built image won't be pushed:
         make push-daemon;
+
+        send_slack_message "Daemon image $(cat /tmp/docker_image_tag) pushed for ${GIT_REF_TO_DEPLOY} (followed by testnet-shielded-outputs)";
     fi;
 }
 

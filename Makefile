@@ -22,10 +22,6 @@ push-daemon:
 deploy-lambdas-ekvilibro-mainnet:
 	AWS_SDK_LOAD_CONFIG=1 yarn workspace wallet-service run serverless deploy --stage ekvi-main --region eu-central-1 --aws-profile ekvilibro
 
-.PHONY: deploy-lambdas-dev-testnet
-deploy-lambdas-dev-testnet:
-	AWS_SDK_LOAD_CONFIG=1 yarn workspace wallet-service run serverless deploy --stage dev-testnet --region eu-central-1
-
 .PHONY: deploy-lambdas-testnet-india
 deploy-lambdas-testnet-india:
 	AWS_SDK_LOAD_CONFIG=1 yarn workspace wallet-service run serverless deploy --stage india --region eu-central-1
@@ -33,10 +29,6 @@ deploy-lambdas-testnet-india:
 .PHONY: deploy-lambdas-testnet-shielded-outputs
 deploy-lambdas-testnet-shielded-outputs:
 	AWS_SDK_LOAD_CONFIG=1 yarn workspace wallet-service run serverless deploy --stage shielded --region eu-central-1 --aws-profile testnet-shielded-outputs
-
-.PHONY: deploy-lambdas-mainnet-staging
-deploy-lambdas-mainnet-staging:
-	AWS_SDK_LOAD_CONFIG=1 yarn workspace wallet-service run serverless deploy --stage mainnet-stg --region eu-central-1
 
 .PHONY: deploy-lambdas-mainnet
 deploy-lambdas-mainnet:
